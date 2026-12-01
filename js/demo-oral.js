@@ -262,7 +262,35 @@ reel.addEventListener('click', (e) => {
 
 // ---------- les gestes dans le téléphone ----------
 $('#pub').addEventListener('click', () => aller(2));
-$('#lien').addEventListener('click', () => aller(4));
+$('#lien').addEventListener('click', () => ouvrirSite());
+// 1er déc. (Nabih) : le lien du profil ouvre d'abord le site (vitrine, version ordinateur) ; en bas, « App Store » mène à la fiche.
+let site = null;
+function ouvrirSite() {
+  if (site) return;
+  site = document.createElement('div');
+  site.style.cssText = 'position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(8,20,16,.72);opacity:0;transition:opacity .35s';
+  site.innerHTML = `<div style="width:min(1500px,92vw);height:88vh;border-radius:14px;overflow:hidden;background:#F3EBDD;box-shadow:0 30px 80px rgba(0,0,0,.5);display:flex;flex-direction:column;transform:translateY(24px) scale(.97);transition:transform .45s cubic-bezier(.2,1.2,.4,1)">
+    <div style="flex:none;height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#E6DCCB;border-bottom:1px solid rgba(0,0,0,.08)">
+      <i style="width:12px;height:12px;border-radius:50%;background:#E0605A"></i><i style="width:12px;height:12px;border-radius:50%;background:#E3B341"></i><i style="width:12px;height:12px;border-radius:50%;background:#5DBB63"></i>
+      <span style="margin-left:18px;flex:1;max-width:520px;height:28px;border-radius:8px;background:#F6F0E6;display:flex;align-items:center;padding:0 12px;font:700 14px Nunito,system-ui,sans-serif;color:#3a3a3a">🔒 teeqa.app</span></div>
+    <iframe src="vitrine.html" title="Site TEEQA" style="flex:1;border:0;width:100%"></iframe>
+    <button type="button" id="site-store" style="position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:14px 26px;border:0;border-radius:14px;background:#111;color:#fff;font:800 17px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 17v3h14v-3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Télécharger dans l’App Store</button></div>`;
+  document.body.appendChild(site);
+  site.querySelector('#site-store').addEventListener('click', (e) => { e.stopPropagation(); fermerSite(true); });
+  site.addEventListener('click', (e) => e.stopPropagation());
+  const fr = site.querySelector('iframe'); fr.addEventListener('load', () => relayerTouches(fr.contentWindow));
+  requestAnimationFrame(() => { site.style.opacity = '1'; site.firstElementChild.style.transform = 'none'; });
+}
+function fermerSite(versStore) {
+  if (!site) return; const s = site; site = null; s.style.opacity = '0'; setTimeout(() => s.remove(), 380);
+  if (versStore) aller(4);
+}
+// → sur le site : on descend d'un écran ; tout en bas, on passe à l'App Store.
+function avancerSite() {
+  try { const w = site.querySelector('iframe').contentWindow, d = w.document.scrollingElement;
+    if (d.scrollTop + w.innerHeight < d.scrollHeight - 8) { w.scrollBy({ top: w.innerHeight * .85, behavior: 'smooth' }); return; } } catch { /* */ }
+  fermerSite(true);
+}
 $('[data-retour]').addEventListener('click', () => aller(2));
 $$('.pf-tabs button').forEach((b) => b.addEventListener('click', () => grille(b.dataset.tab)));
 const fil = $('#fil');
@@ -782,8 +810,8 @@ $('#zero').addEventListener('click', async () => {
 });
 
 // ---------- clavier et clics ----------
-function suivant() { if (beat === 6) return gesteSuivant(); aller(beat + 1); }
-function precedent() { if (beat === 6) { if (gestePrecedent()) return; return aller(5); } aller(beat - 1); }
+function suivant() { if (site) return avancerSite(); if (beat === 3) return ouvrirSite(); if (beat === 6) return gesteSuivant(); aller(beat + 1); }
+function precedent() { if (site) return fermerSite(false); if (beat === 4) { aller(3); return ouvrirSite(); } if (beat === 6) { if (gestePrecedent()) return; return aller(5); } aller(beat - 1); }
 function touche(e) {
   const t = e.target, saisie = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   if (saisie) return;
