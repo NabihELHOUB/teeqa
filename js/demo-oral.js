@@ -13,7 +13,11 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const scene = $('#scene'), ecran = $('#ecran');
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dort = (ms) => new Promise((r) => setTimeout(r, ms));
-const VIDEO = 'assets/video/teeqa-hybride-9x16-son-web.mp4', AFFICHE = 'assets/video/teeqa-hybride-9x16-affiche.jpg';
+// 1er déc. (Nabih) : deux pubs au choix. La pub « GTA » (épisode 4) par défaut ; la touche V passe à l'autre et s'en souvient.
+const PUBS = { gta: ['assets/video/teeqa-gta-9x16-son-web.mp4', 'assets/video/teeqa-gta-9x16-affiche.jpg', 'Pub 2 · version GTA'],
+  hybride: ['assets/video/teeqa-hybride-9x16-son-web.mp4', 'assets/video/teeqa-hybride-9x16-affiche.jpg', 'Pub 1 · le chantier'] };
+let pubChoisie = 'gta'; try { if (PUBS[localStorage.getItem('teeqa-oral-pub')]) pubChoisie = localStorage.getItem('teeqa-oral-pub'); } catch { /* */ }
+const VIDEO = PUBS[pubChoisie][0], AFFICHE = PUBS[pubChoisie][1];
 const ICONE = 'assets/icone/icon-180.png';
 
 // ---------- échelle : une scène 1920 × 1080 qui remplit l'écran ----------
@@ -790,6 +794,16 @@ function touche(e) {
   else if (!dehors && /^[fF]$/.test(e.key)) { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
   else if (!dehors && e.key === 'Home') aller(0);
   else if (!dehors && /^[oO]$/.test(e.key)) location.href = 'oral-1-dec.html#15';   // retour à la diapo de conclusion
+  else if (!dehors && /^[vV]$/.test(e.key)) changerPub();
+}
+// V : l'autre pub, dans l'aperçu du fil et dans la vidéo plein écran ; une petite étiquette dit laquelle.
+function changerPub() {
+  pubChoisie = pubChoisie === 'gta' ? 'hybride' : 'gta'; try { localStorage.setItem('teeqa-oral-pub', pubChoisie); } catch { /* */ }
+  const [src, affiche, nom] = PUBS[pubChoisie];
+  for (const v of [apercu, film]) { const joue = !v.paused; v.pause(); v.src = src; v.poster = affiche; v.load(); if (joue && v === apercu) v.play().catch(() => {}); }
+  reel.classList.add('pause'); $('#piste').style.width = '0%';
+  let t = $('#pub-etiquette'); if (!t) { t = document.createElement('div'); t.id = 'pub-etiquette'; t.style.cssText = 'position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:99;padding:10px 18px;border-radius:999px;background:rgba(20,32,28,.92);color:#F3EBDD;font:800 15px/1 Nunito,system-ui,sans-serif;letter-spacing:.04em;pointer-events:none;transition:opacity .4s'; document.body.appendChild(t); }
+  t.textContent = nom; t.style.opacity = '1'; clearTimeout(changerPub.t); changerPub.t = setTimeout(() => { t.style.opacity = '0'; }, 1600);
 }
 addEventListener('keydown', touche);
 function relayerTouches(w) { try { w.addEventListener('keydown', touche); } catch { /* autre origine */ } }
